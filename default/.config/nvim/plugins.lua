@@ -36,6 +36,17 @@ vim.pack.add({'https://github.com/tpope/vim-fugitive'})
 vim.pack.add({'https://github.com/barrettruth/diffs.nvim'})
 vim.pack.add({'https://github.com/shumphrey/fugitive-gitlab.vim'})
 vim.g.fugitive_gitlab_domains = {['ssh://git@ssh.gitlab.adacore-it.com']= 'https://gitlab.adacore-it.com'}
+-- cp/cP commits cherry-pick in Git buffers
+vim.api.nvim_create_autocmd("FileType", {
+  group = vim.api.nvim_create_augroup("fugitive_cherry_pick", { clear = true }),
+  pattern = "git",
+  callback = function(args)
+    vim.keymap.set("n", "cp", "<Cmd>Git cherry-pick <cfile><CR>",
+      { buffer = args.buf, desc = "Cherry-pick commit under cursor" })
+    vim.keymap.set("n", "cP", "<Cmd>Git cherry-pick -n <cfile><CR>",
+      { buffer = args.buf, desc = "Cherry-pick commit under cursor without committing" })
+  end,
+})
 
 vim.pack.add({'https://github.com/neovim/nvim-lspconfig'})
 local function setup_lsp_settings(client, buf)
