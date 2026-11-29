@@ -32,6 +32,7 @@
 	signingkey = B9625DB1767553AC
 [rebase]
 	updateRefs = true
+	rebaseMerges = true
 [rerere]
 	enabled = false
 	autoupdate = true
