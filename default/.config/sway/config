@@ -157,6 +157,12 @@ bindsym $mod+Shift+i         $volup
 bindsym XF86AudioLowerVolume $voldown
 bindsym XF86AudioRaiseVolume $volup
 
+# Push-to-talk
+exec_always pactl set-source-mute @DEFAULT_SOURCE@ 1
+bindsym --no-repeat $mod+m exec pactl set-source-mute @DEFAULT_SOURCE@ 0
+bindsym --release $mod+m exec pactl set-source-mute @DEFAULT_SOURCE@ 1
+bindsym $mod+Shift+m exec pactl set-source-mute @DEFAULT_SOURCE@ toggle
+
 # Decrease brightness with $mod+u, increase with $mod+U
 set     $brightdown           exec sudo -A ~/bin/bdown
 set     $brightup             exec sudo -A ~/bin/bup
