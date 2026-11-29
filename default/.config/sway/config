@@ -1,4 +1,7 @@
 
+# systemd/dbus session activation shenanigans
+exec uwsm check is-active compositor-only && exec uwsm finalize SWAYSOCK
+
 input type:keyboard {
         xkb_layout fr
         xkb_variant latin9
