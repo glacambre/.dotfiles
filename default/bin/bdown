@@ -6,15 +6,25 @@ if [ "$(id -u)" -ne 0 ]; then
   exit
 fi
 
-step=$(($(cat /sys/class/backlight/intel_backlight/max_brightness) / 20))
-
 if [ -e /sys/class/backlight/intel_backlight/brightness ] ; then
+	step=$(($(cat /sys/class/backlight/intel_backlight/max_brightness) / 20))
 	brightness=$(($(cat /sys/class/backlight/intel_backlight/brightness)-$step))
 
 	if [ $brightness -gt 0 ]
 	then
 		echo $brightness > /sys/class/backlight/intel_backlight/brightness
 	fi
+
+elif command -v ddcutil >/dev/null ; then
+	step=5
+	lock="${XDG_RUNTIME_DIR:-/var/run/user/$(id -u)}/brightness.lock"
+	mkdir -p "$(dirname "$lock")"
+	(
+		flock -n 9 || exit 0
+		ddcutil detect --brief 2>/dev/null | grep -o '^Display [0-9]*' | while read -r _ d ; do
+		ddcutil --display "$d" setvcp 10 - "$step" >/dev/null 2>&1
+	done
+	) 9>"$lock"
 
 elif command -v ddccontrol >/dev/null ; then
 	devices="$(sudo ddccontrol -p 2>/dev/null | grep "dev:/dev/[a-z0-9-]\\+" -o | sort | uniq)"
