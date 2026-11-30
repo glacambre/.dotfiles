@@ -1,0 +1,44 @@
+#!/bin/sh
+# Downloads the jukebox page and rss feed to ~/downloads, adds an entry for the
+# given opus file to both and copies the file next to them.
+
+[ -f "$1" ] || { echo "Usage: $0 file.opus" >&2; exit 1; }
+
+tag() { ffprobe -loglevel error -show_entries stream_tags="$1" -of default=noprint_wrappers=1:nokey=1 "$2"; }
+slug() { echo "$1" | iconv -t ascii//TRANSLIT | tr -cd 'A-Za-z0-9 ' | tr -s ' ' _; }
+
+artist="$(tag ARTIST "$1")"
+title="$(tag TITLE "$1")"
+url="$(tag comment "$1" | sed -n 's/^Visit //p')"
+id="$(slug "$artist")-$(slug "$title")"
+
+link=""
+[ -n "$url" ] && link="<a class=\"author-source-bandcamp\" href=\"$url\"></a>"
+row="<tr id=\"$id\"><td>$link</td><td>$artist - $title</td><td><audio controls preload=\"none\" src=\"$id.opus\"></audio></td></tr>"
+
+html="$(curl -s https://lacamb.re/jukebox/)"
+{
+	printf '%s\n' "$html" | sed '/^<tr /,$d'
+	{ printf '%s\n' "$html" | grep '^<tr '; echo "$row"; } | sort -f
+	printf '%s\n' "$html" | sed -n '/^<\/table>/,$p'
+} > ~/downloads/index.html
+
+export date="$(date -R)"
+xmlname="$(echo "$artist - $title" | sed 's/&/\&amp;/g')"
+export item="$(cat <<EOF
+		<item>
+			<title>New entry: $xmlname</title>
+			<link>https://lacamb.re/jukebox/#$id</link>
+			<description></description>
+			<guid>https://lacamb.re/jukebox/#$id</guid>
+			<pubDate>$date</pubDate>
+		</item>
+EOF
+)"
+
+curl -s https://lacamb.re/jukebox/rss.xml | awk '
+	/<lastBuildDate>/ { sub(/>.*</, ">" ENVIRON["date"] "<") }
+	/<\/channel>/ { print ENVIRON["item"] }
+	{ print }' > ~/downloads/rss.xml
+
+cp "$1" ~/downloads/"$id.opus"
