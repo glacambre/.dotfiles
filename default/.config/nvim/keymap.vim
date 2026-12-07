@@ -106,8 +106,8 @@ vnoremap <C-x> <C-x>gv
 vnoremap ~ ~gv
 
 " Call a function that checks whether we can suspend or not
-nnoremap <C-z> <Cmd>call SuspendIfInShell()<CR>
-vnoremap <C-z> <Cmd>call SuspendIfInShell()<CR>gv
+nnoremap <C-z> <Cmd>lua SuspendIfInShell()<CR>
+vnoremap <C-z> <Cmd>lua SuspendIfInShell()<CR>gv
 
 " Insert mode: go to beginning of word
 inoremap <C-b> <C-o>b

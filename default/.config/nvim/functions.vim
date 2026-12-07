@@ -110,22 +110,64 @@ function! FixEncoding()
     :setlocal ff=unix
 endfunction
 
-" Called on <C-z>. If nvim is running directly in a terminal (e.g. not in a
-" shell), prevent it from being suspended. 
-function! SuspendIfInShell()
-    let parent_name=substitute(system("ps -o comm= $(ps -p '" . getpid() . "' -o ppid=)"), '\n$', '\1', '')
-    if (match(['Eterm', 'alacritty', 'aterm', 'gnome-terminal', 'kitty',
-                \ 'konsole', 'login', 'lxterminal', 'mate-terminal',
-                \ 'mlterm', 'nvim-gtk', 'qterminal', 'roxterm', 'rxvt',
-                \ 'rxvtc', 'rxvtcd', 'st', 'terminator', 'terminology',
-                \ 'terminte', 'termit', 'urxvt', 'urxvtc', 'urxvtcd',
-                \ 'urxvtd', 'uxterm', 'x-terminal-emulator', 'xfce4-terminal',
-                \ 'xterm'], parent_name) != -1)
-        echo "Suspend: Not suspended because running in " . parent_name
-    else
-        :suspend
-    endif
-endfunction
+lua << EOF
+local function process_info(pid)
+  local ok, lines = pcall(vim.fn.readfile, '/proc/' .. pid .. '/status')
+  if not ok then
+    return {}
+  end
+  local process = {}
+  for _, line in ipairs(lines) do
+    local name = line:match('^Name:%s*(.-)%s*$')
+    local ppid = line:match('^PPid:%s*(%d+)')
+    if name then
+      process.name = name
+    elseif ppid then
+      process.ppid = tonumber(ppid)
+    end
+  end
+  return process
+end
+
+local function parent_process_name()
+  local parent_pid = vim.uv.os_getppid()
+  local parent = process_info(parent_pid)
+  for _, ui in ipairs(vim.api.nvim_list_uis()) do
+    local client = vim.api.nvim_get_chan_info(ui.chan).client or {}
+    if client.name == 'nvim-tui' and (client.attributes or {}).pid == parent_pid then
+      parent = process_info(parent.ppid or 0)
+      break
+    end
+  end
+  return parent.name or ''
+end
+
+function SuspendIfInShell()
+  local parent_name = parent_process_name():gsub('^-', '')
+  local terminals = {
+    'Eterm', 'alacritty', 'aterm', 'gnome-terminal', 'kitty',
+    'konsole', 'login', 'lxterminal', 'mate-terminal',
+    'mlterm', 'nvim-gtk', 'qterminal', 'roxterm', 'rxvt',
+    'rxvtc', 'rxvtcd', 'st', 'terminator', 'terminology',
+    'termite', 'termit', 'urxvt', 'urxvtc', 'urxvtcd',
+    'urxvtd', 'uxterm', 'x-terminal-emulator', 'xfce4-terminal',
+    'xterm',
+  }
+
+  if parent_name == '' then
+    vim.api.nvim_echo({ { 'Suspend: Not suspended because the parent process is unknown' } }, false, {})
+    return
+  end
+  for _, terminal in ipairs(terminals) do
+    -- Linux truncates the Name field in /proc/<pid>/status to 15 bytes.
+    if parent_name == terminal:sub(1, 15) then
+      vim.api.nvim_echo({ { 'Suspend: Not suspended because running in ' .. parent_name } }, false, {})
+      return
+    end
+  end
+  vim.cmd.suspend()
+end
+EOF
 
 " Iterates over a list of buffers, if a loaded but non-displayed buffer
 " exists, switches to it and returns 1, 0 otherwise
