@@ -120,5 +120,15 @@ autocmd BufEnter,FileType * if &buftype ==# 'prompt' | execute 'inoremap <buffer
 " Insert mode in prompt buffers: <C-z> uses the same suspension check as normal mode
 autocmd BufEnter,FileType * if &buftype ==# 'prompt' | execute 'inoremap <buffer> <C-z> <Cmd>lua SuspendIfInShell()<CR>' | endif
 
+function! s:PromptPaste(key) abort
+    let [lnum, column] = nvim_buf_get_mark(0, ':')
+    if line('.') < lnum || (line('.') == lnum && col('.') <= column)
+        return "\<Esc>G$\"" . v:register . v:count1 . 'p'
+    endif
+    return a:key
+endfunction
+" Normal mode in prompt buffers: `p` pastes into the prompt area, regardless of cursor position
+autocmd BufEnter,FileType * if &buftype ==# 'prompt' | execute 'nnoremap <buffer> <expr> p <SID>PromptPaste("p")' | execute 'nnoremap <buffer> <expr> P <SID>PromptPaste("P")' | endif
+
 " Open current url/file (same as Netrw, without the awful file browser)
 nnoremap gx <Cmd>execute('silent! !xdg-open ' . expand('<cfile>'))<CR>
