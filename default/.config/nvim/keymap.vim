@@ -115,6 +115,10 @@ inoremap <C-b> <C-o>b
 inoremap <C-f> <C-o>e<C-o>l
 " Insert mode: delete following word
 inoremap <expr><C-d> strcharpart(getline('.')[col('.') - 1:], 0, 1) == ' ' ? "\<C-o>d2w" : "\<C-o>dw"
+" Insert mode in prompt buffers: <C-w> has the regular insert mode behavior
+autocmd BufEnter,FileType * if &buftype ==# 'prompt' | execute 'inoremap <buffer> <C-w> <C-S-w>' | endif
+" Insert mode in prompt buffers: <C-z> uses the same suspension check as normal mode
+autocmd BufEnter,FileType * if &buftype ==# 'prompt' | execute 'inoremap <buffer> <C-z> <Cmd>lua SuspendIfInShell()<CR>' | endif
 
 " Open current url/file (same as Netrw, without the awful file browser)
 nnoremap gx <Cmd>execute('silent! !xdg-open ' . expand('<cfile>'))<CR>
